@@ -1,0 +1,19 @@
+\frametitle{The pull-request workflow, end to end}
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+# 1. fork strnda/tools on github.com, then:
+git clone https://github.com/niygildas/tools.git
+cd tools
+git remote add upstream https://github.com/strnda/tools.git
+
+# 2. work on a branch
+git switch -c git-presentation
+git add presentations/
+git commit -m "Add Git & GitHub Beamer presentation"
+git push -u origin git-presentation
+
+# 3. open the PR (web UI, or the GitHub CLI)
+gh pr create --repo strnda/tools --title "Git & GitHub presentation"
+
+# 4. later: keep your fork in sync
+git fetch upstream && git merge upstream/main
+\end{lstlisting}

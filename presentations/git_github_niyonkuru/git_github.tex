@@ -1,0 +1,474 @@
+% Productivity Tools (FŽP ČZU) -- Git & GitHub
+% Author: Gildas Pacifique Niyonkuru
+% Build:  latexmk -pdf git_github.tex
+
+\documentclass[aspectratio=169,11pt]{beamer}
+\usetheme[progressbar=frametitle,numbering=fraction]{metropolis}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric}
+\usepackage{listings}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\graphicspath{{img/}}
+\newcommand{\imgcredit}[1]{\par\vspace{2pt}{\tiny\color{gray}Image: #1}}
+
+\definecolor{gitorange}{HTML}{F05032}
+\definecolor{ghdark}{HTML}{24292F}
+\definecolor{ghgreen}{HTML}{2DA44E}
+\definecolor{ghblue}{HTML}{0969DA}
+\definecolor{codebg}{HTML}{F6F8FA}
+
+\setbeamercolor{frametitle}{bg=ghdark}
+\setbeamercolor{progress bar}{fg=gitorange}
+\setbeamercolor{alerted text}{fg=gitorange}
+
+\lstdefinestyle{shell}{
+  language=bash,
+  basicstyle=\ttfamily\footnotesize,
+  backgroundcolor=\color{codebg},
+  keywordstyle=\color{ghblue}\bfseries,
+  commentstyle=\color{gray}\itshape,
+  stringstyle=\color{ghgreen},
+  morekeywords={git,gh},
+  frame=single, rulecolor=\color{gray!30},
+  framesep=4pt, xleftmargin=6pt, xrightmargin=6pt,
+  columns=fullflexible, keepspaces=true,
+  showstringspaces=false, breaklines=true
+}
+\lstset{style=shell}
+
+\tikzset{
+  commit/.style={circle, draw=ghdark, fill=#1, minimum size=5mm, inner sep=0pt, line width=0.8pt},
+  commit/.default=white,
+  zone/.style={rectangle, rounded corners=3pt, draw=ghdark, fill=#1!15,
+               minimum width=2.6cm, minimum height=1.1cm, align=center, font=\small},
+  arr/.style={-{Stealth[length=2.5mm]}, line width=0.9pt},
+  lbl/.style={font=\scriptsize\ttfamily, fill=white, inner sep=1pt}
+}
+
+\title{Git \& GitHub}
+\subtitle{Version control for (environmental) data scientists}
+\author{Gildas Pacifique Niyonkuru}
+\institute{Productivity Tools \textbullet{} Faculty of Environmental Sciences, ČZU Prague}
+\date{\today}
+\titlegraphic{\hfill\includegraphics[height=1.3cm]{git_logo.png}\hspace{5mm}\includegraphics[height=1.3cm]{github_logo.png}}
+
+\begin{document}
+
+\maketitle
+
+% ------------------------------------------------------------------
+\begin{frame}{Outline}
+  \setbeamertemplate{section in toc}[sections numbered]
+  \tableofcontents
+\end{frame}
+
+% ==================================================================
+\section{Why version control?}
+
+\begin{frame}{The problem}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Without version control}
+      \begin{itemize}
+        \item \texttt{analysis\_final.R}
+        \item \texttt{analysis\_final\_v2.R}
+        \item \texttt{analysis\_final\_v2\_REALLY.R}
+        \item \texttt{analysis\_v3\_fixed\_FS.R}
+      \end{itemize}
+      \vspace{0.5em}
+      Who changed what? When? Why? \\
+      Which version produced Figure 3?
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{With version control}
+      \begin{itemize}
+        \item One file, full \alert{history}
+        \item Every change has an author, date and message
+        \item Go back to any point in time
+        \item Work in parallel without overwriting each other
+        \item \alert{Reproducible} research: tag the exact code behind a result
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Git vs.\ GitHub}
+  \begin{columns}[c]
+    \begin{column}{0.66\textwidth}
+      \footnotesize
+      \begin{tabular}{p{0.45\linewidth} p{0.45\linewidth}}
+        \toprule
+        \textcolor{gitorange}{\textbf{Git}} & \textbf{GitHub} \\
+        \midrule
+        Version control \emph{software} & Web \emph{platform} hosting Git repositories \\
+        Runs locally, works offline & Lives in the cloud (remote) \\
+        Created by Linus Torvalds (2005) for the Linux kernel & Founded 2008, owned by Microsoft since 2018 \\
+        Commits, branches, merges & Pull requests, issues, Actions, Pages \\
+        Free \& open source & Alternatives: GitLab, Bitbucket, Codeberg \\
+        \bottomrule
+      \end{tabular}
+      \vspace{0.8em}
+
+      \small Git is the engine, GitHub is one place to park the car.
+    \end{column}
+    \begin{column}{0.3\textwidth}
+      \centering
+      \includegraphics[height=0.78\textheight]{git_vs_github_list.jpg}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Git vs.\ GitHub at a glance}
+  \centering
+  \includegraphics[height=0.78\textheight]{git_vs_github_table.png}
+  \imgcredit{ByteByteGo}
+\end{frame}
+
+% ==================================================================
+\section{How Git works}
+
+\begin{frame}{The three areas}
+  \centering
+  \begin{tikzpicture}[node distance=0.9cm, zone/.append style={minimum width=2.3cm}]
+    \node[zone=gitorange] (wd) {Working\\directory};
+    \node[zone=ghblue, right=of wd] (st) {Staging area\\(index)};
+    \node[zone=ghgreen, right=of st] (repo) {Local\\repository};
+    \node[zone=gray, right=of repo] (rem) {Remote\\(GitHub)};
+
+    \draw[arr] (wd.north) to[bend left=35] node[lbl, above]{git add} (st.north);
+    \draw[arr] (st.north) to[bend left=35] node[lbl, above]{git commit} (repo.north);
+    \draw[arr] (repo.north) to[bend left=35] node[lbl, above]{git push} (rem.north);
+    \draw[arr] (rem.south) to[bend left=35] node[lbl, below]{git pull / fetch} (repo.south);
+    \draw[arr] (repo.south) to[bend left=35] node[lbl, below]{git switch / restore} (wd.south);
+  \end{tikzpicture}
+
+  \vspace{1em}
+  \begin{itemize}
+    \item \textbf{Working directory}: files you edit
+    \item \textbf{Staging area}: changes selected for the next snapshot
+    \item \textbf{Repository}: the \texttt{.git} folder with the full history
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Remotes: fetch, merge and pull}
+  \begin{columns}[c]
+    \begin{column}{0.42\textwidth}
+      \centering
+      \includegraphics[height=0.76\textheight]{how_git_works.png}
+    \end{column}
+    \begin{column}{0.55\textwidth}
+      \begin{itemize}
+        \item \texttt{git fetch}: download new commits from the remote, \emph{don't} touch your files
+        \item \texttt{git merge}: combine those commits into your current branch
+        \item \texttt{git pull} $=$ \texttt{fetch} $+$ \texttt{merge}
+        \item \texttt{git push}: send your local commits to the remote
+        \item The remote can be \textbf{GitHub}, \textbf{GitLab} or \textbf{Bitbucket}; Git works the same with all of them
+      \end{itemize}
+      \vspace{0.3em}
+      \small Tip: \texttt{fetch} first if you want to look before you merge.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{A commit is a snapshot}
+  \begin{columns}[c]
+    \begin{column}{0.5\textwidth}
+      \begin{tikzpicture}[node distance=1.2cm]
+        \node[commit=gitorange!40] (c1) {};
+        \node[commit=gitorange!40, right=of c1] (c2) {};
+        \node[commit=gitorange!40, right=of c2] (c3) {};
+        \draw[arr] (c2) -- (c1);
+        \draw[arr] (c3) -- (c2);
+        \node[below=2mm of c1, font=\tiny\ttfamily] {a1b2c3d};
+        \node[below=2mm of c2, font=\tiny\ttfamily] {e4f5a6b};
+        \node[below=2mm of c3, font=\tiny\ttfamily] {9c8d7e6};
+        \node[above=4mm of c3, rectangle, fill=ghdark, text=white, font=\scriptsize\ttfamily, rounded corners=2pt] (h) {main};
+        \draw[arr] (h) -- (c3);
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      Each commit stores:
+      \begin{itemize}
+        \item a snapshot of the tracked files
+        \item author, e-mail and timestamp
+        \item a message explaining \emph{why}
+        \item a pointer to its parent commit(s)
+        \item a unique SHA hash ID
+      \end{itemize}
+      A \textbf{branch} is just a movable pointer to a commit.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ==================================================================
+\section{Everyday commands}
+
+\begin{frame}[fragile]{Setting up}
+\begin{lstlisting}
+# once per computer
+git config --global user.name  "Gildas Niyonkuru"
+git config --global user.email "xgiln004@studenti.czu.cz"
+git config --global init.defaultBranch main
+
+# start a new repository ...
+mkdir my-project && cd my-project
+git init
+
+# ... or copy an existing one
+git clone https://github.com/strnda/tools.git
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{The daily loop}
+\begin{lstlisting}
+git status                  # what changed?
+git diff                    # show the exact line changes
+git add analysis.R          # stage one file (or: git add .)
+git commit -m "Add NDVI trend analysis for 2015-2025"
+git log --oneline --graph   # browse the history
+git push                    # upload commits to GitHub
+git pull                    # download + merge others' work
+\end{lstlisting}
+\vspace{0.5em}
+\textbf{Good commit messages}: imperative mood, short summary, one logical change per commit. \\
+\small\textcolor{ghgreen}{\checkmark} \texttt{Fix unit conversion in precipitation data} \quad
+\textcolor{gitorange}{$\times$} \texttt{stuff}, \texttt{asdf}, \texttt{final}
+\end{frame}
+
+\begin{frame}[fragile]{Undoing things}
+\begin{lstlisting}
+git restore data.csv             # discard unstaged edits to a file
+git restore --staged data.csv    # unstage, keep the edits
+git commit --amend               # fix the last commit message / add a forgotten file
+git revert 9c8d7e6               # new commit that undoes an old one (safe on shared branches)
+git reset --hard HEAD~1          # throw away the last commit (local only, destructive!)
+\end{lstlisting}
+\vspace{0.5em}
+\alert{Rule of thumb:} never rewrite history (\texttt{reset}, \texttt{rebase}, \texttt{push --force}) on a branch others already pulled. Use \texttt{revert} instead.
+\end{frame}
+
+\begin{frame}[fragile]{\texttt{.gitignore}: what \emph{not} to track}
+  \begin{columns}[T]
+    \begin{column}{0.45\textwidth}
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+# R / RStudio
+.Rhistory
+.RData
+.Rproj.user/
+
+# LaTeX build files
+*.aux
+*.log
+*.synctex.gz
+
+# large or private data
+data/raw/
+*.tif
+.env
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      Don't commit:
+      \begin{itemize}
+        \item generated files (they can be rebuilt)
+        \item large rasters / datasets (use Git LFS, Zenodo, or a data link)
+        \item passwords, API keys, tokens
+      \end{itemize}
+      \vspace{0.5em}
+      Templates: \texttt{github.com/github/gitignore}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ==================================================================
+\section{Branching \& merging}
+
+\begin{frame}{Branches}
+  \centering
+  \begin{tikzpicture}[node distance=1.1cm]
+    \node[commit=gitorange!40] (a) {};
+    \node[commit=gitorange!40, right=of a] (b) {};
+    \node[commit=gitorange!40, right=of b] (c) {};
+    \node[commit=gitorange!40, right=2.4cm of c] (m) {};
+    \node[commit=ghblue!40, above right=0.7cm and 0.6cm of b] (f1) {};
+    \node[commit=ghblue!40, right=of f1] (f2) {};
+
+    \draw[arr] (b) -- (a);
+    \draw[arr] (c) -- (b);
+    \draw[arr] (m) -- (c);
+    \draw[arr] (f1) -- (b);
+    \draw[arr] (f2) -- (f1);
+    \draw[arr, dashed] (m) -- (f2);
+
+    \node[right=3mm of m, font=\scriptsize\ttfamily, text=gitorange] {main};
+    \node[right=3mm of f2, font=\scriptsize\ttfamily, text=ghblue] {feature/maps};
+    \node[below=2mm of m, font=\tiny] {merge commit};
+  \end{tikzpicture}
+
+  \vspace{1em}
+  \begin{itemize}
+    \item Branch = isolated line of work (new feature, experiment, fix)
+    \item \texttt{main} stays stable, experiments live elsewhere
+    \item When done, \textbf{merge} the branch back
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Branch commands \& merge conflicts}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+\begin{lstlisting}
+git switch -c feature/maps  # create + move
+# ... edit, add, commit ...
+git switch main
+git merge feature/maps
+git branch -d feature/maps
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \textbf{Conflict}: both branches changed the same lines.
+\begin{lstlisting}
+<<<<<<< HEAD
+crs <- 5514   # S-JTSK
+=======
+crs <- 4326   # WGS 84
+>>>>>>> feature/maps
+\end{lstlisting}
+      Edit to the correct version, delete the markers, then \texttt{git add} + \texttt{git commit}.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ==================================================================
+\section{Collaborating on GitHub}
+
+\begin{frame}{How Git and GitHub work together}
+  \centering
+  \includegraphics[width=\textwidth,height=0.66\textheight,keepaspectratio]{git_github_together.png}
+  \par\vspace{2pt}
+  {\small Each developer runs the full local Git workflow; GitHub is the shared hub they \texttt{clone}, \texttt{push} to and \texttt{pull} from.}
+  \imgcredit{ByteByteGo}
+\end{frame}
+
+\begin{frame}{Remotes, forks and pull requests}
+  \centering
+  \begin{tikzpicture}[node distance=1.0cm and 2.2cm]
+    \node[zone=gray] (up) {\texttt{strnda/tools}\\(upstream)};
+    \node[zone=ghblue, right=of up] (fork) {\texttt{niygildas/tools}\\(your fork)};
+    \node[zone=ghgreen, below=1.3cm of fork] (local) {Your laptop\\(local clone)};
+
+    \draw[arr] (up) -- node[lbl, above]{1. Fork} (fork);
+    \draw[arr] (fork.south west) to[bend right=20] node[lbl, left]{2. clone} (local.north west);
+    \draw[arr] (local.north east) to[bend right=20] node[lbl, right]{3. push} (fork.south east);
+    \draw[arr, gitorange] (fork.north) to[bend right=30] node[lbl, above]{4. Pull request} (up.north);
+  \end{tikzpicture}
+
+  \vspace{0.6em}
+  \small You can't push to someone else's repo, so you \textbf{fork} it, work on your copy, and \textbf{propose} your changes with a pull request. The owner reviews, comments, and merges.
+\end{frame}
+
+\begin{frame}[fragile]{The pull-request workflow, end to end}
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+# 1. fork strnda/tools on github.com, then:
+git clone https://github.com/niygildas/tools.git
+cd tools
+git remote add upstream https://github.com/strnda/tools.git
+
+# 2. work on a branch
+git switch -c git-presentation
+git add presentations/
+git commit -m "Add Git & GitHub Beamer presentation"
+git push -u origin git-presentation
+
+# 3. open the PR (web UI, or the GitHub CLI)
+gh pr create --repo strnda/tools --title "Git & GitHub presentation"
+
+# 4. later: keep your fork in sync
+git fetch upstream && git merge upstream/main
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{Open source lives on GitHub}
+  \begin{columns}[c]
+    \begin{column}{0.55\textwidth}
+      \includegraphics[width=\textwidth]{github_open_source.jpg}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \begin{itemize}
+        \item Docker, Kafka, Spring, Apache Tomcat, Java tooling and thousands of other projects are developed in the open on GitHub
+        \item Anyone can read the code, open an issue or send a pull request
+        \item Same workflow you use for this course repo
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{More of GitHub}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{itemize}
+        \item \textbf{Issues}: bug reports, to-dos, discussion
+        \item \textbf{README.md}: front page of a project (Markdown!)
+        \item \textbf{Releases \& tags}: freeze the version used in a paper
+        \item \textbf{Zenodo integration}: get a citable DOI for a release
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{itemize}
+        \item \textbf{GitHub Actions}: run R/Python checks, build PDFs automatically on every push
+        \item \textbf{GitHub Pages}: free website from a repo (Quarto, R Markdown)
+        \item \textbf{Authentication}: HTTPS + personal access token, or SSH keys
+        \item \textbf{Student Developer Pack}: free Pro features via \texttt{education.github.com}
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ==================================================================
+\section{Git for data science}
+
+\begin{frame}{Tips for research projects}
+  \begin{itemize}
+    \item \textbf{Track code, not outputs}: scripts in Git, figures \& tables regenerated from them
+    \item \textbf{Small, frequent commits} with meaningful messages
+    \item \textbf{Large data}: keep out of Git, or use Git LFS / DVC; store a download script instead
+    \item \textbf{RStudio \& VS Code} have built-in Git panels; \texttt{usethis::use\_git()} and \texttt{usethis::use\_github()} in R
+    \item \textbf{LaTeX \& Markdown} are plain text, so they diff beautifully in Git (unlike \texttt{.docx})
+    \item \textbf{Tag} the commit behind a submitted thesis or paper: \texttt{git tag -a v1.0 -m "Submitted"}
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Cheat sheet}
+  \centering\small
+  \begin{tabular}{ll@{\qquad}ll}
+    \toprule
+    \texttt{git init} & new repo & \texttt{git switch -c <b>} & new branch \\
+    \texttt{git clone <url>} & copy repo & \texttt{git merge <b>} & merge branch \\
+    \texttt{git status} & what changed & \texttt{git remote -v} & list remotes \\
+    \texttt{git diff} & line changes & \texttt{git push} & upload \\
+    \texttt{git add <f>} & stage & \texttt{git pull} & download + merge \\
+    \texttt{git commit -m} & snapshot & \texttt{git restore <f>} & discard edits \\
+    \texttt{git log --oneline} & history & \texttt{git revert <id>} & safe undo \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{1em}
+  Further reading: \textit{Pro Git} (free at \texttt{git-scm.com/book}), \\
+  \textit{Happy Git and GitHub for the useR} (\texttt{happygitwithr.com})
+\end{frame}
+
+{
+\setbeamercolor{background canvas}{bg=black}
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture,overlay]
+    \node at (current page.center) {\includegraphics[width=\paperwidth,height=\paperheight]{github_banner.jpg}};
+    \node[text=white, font=\Large\bfseries, anchor=south] at ([yshift=1.6cm]current page.south) {Questions?};
+    \node[text=white!80, font=\small\ttfamily, anchor=south] at ([yshift=0.9cm]current page.south) {github.com/niygildas};
+  \end{tikzpicture}
+\end{frame}
+}
+
+\end{document}
